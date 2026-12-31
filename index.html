@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111313">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23111313'/%3E%3Cpath d='M5 17h5l3-9 5 17 3-11 2 3h4' fill='none' stroke='%23d3f36b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'/%3E%3C/svg%3E">
+  <title>Lowkey — Drum Machine</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111313;
+      --panel: #191c1b;
+      --panel-raised: #202423;
+      --line: #303634;
+      --text: #f2f1e9;
+      --muted: #898f8b;
+      --lime: #d3f36b;
+      --orange: #ff916b;
+      --pink: #ee8fc4;
+      --blue: #83b9ee;
+      --shadow: 0 24px 80px #0005;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 340px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 50% -24%, #3a403126, transparent 55%),
+        var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+
+    .app {
+      width: min(1120px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 38px 0 64px;
+    }
+
+    .topbar, .brand, .top-actions, .section-heading, .transport, .transport-actions,
+    .control, .master, .track-name, .step-labels, .pattern-row {
+      display: flex;
+      align-items: center;
+    }
+
+    .topbar, .section-heading, .pattern-row { justify-content: space-between; }
+    .brand { gap: 12px; }
+    .brand-mark {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border: 1px solid #d3f36b55;
+      border-radius: 12px;
+      color: var(--lime);
+      background: #d3f36b0d;
+    }
+    .brand-mark svg { width: 18px; height: 18px; }
+    .brand-name { font-size: 15px; font-weight: 750; letter-spacing: .13em; }
+    .brand-note { margin-left: 1px; color: var(--muted); font-size: 11px; }
+    .top-actions { gap: 9px; }
+    .badge {
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      color: #b7bcb8;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 6px;
+      border-radius: 50%;
+      background: var(--lime);
+      box-shadow: 0 0 10px #d3f36b88;
+      vertical-align: 1px;
+    }
+
+    .intro { margin: 66px 0 32px; }
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--lime);
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .19em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(36px, 6vw, 58px);
+      font-weight: 650;
+      letter-spacing: -.065em;
+      line-height: 1;
+    }
+    h1 span { color: var(--lime); }
+    .intro-copy { margin: 14px 0 0; color: var(--muted); font-size: 14px; }
+
+    .machine {
+      overflow: hidden;
+      border: 1px solid #343a36;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #1d211f, #171a19 68%);
+      box-shadow: var(--shadow);
+    }
+    .transport {
+      min-height: 110px;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 22px 26px;
+      border-bottom: 1px solid var(--line);
+    }
+    .transport-actions { gap: 10px; }
+    .play-button {
+      display: inline-flex;
+      min-width: 112px;
+      height: 46px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border: 0;
+      border-radius: 12px;
+      color: #171a11;
+      background: var(--lime);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 750;
+      transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+    .play-button:hover { transform: translateY(-1px); box-shadow: 0 6px 24px #d3f36b25; }
+    .play-button:active { transform: translateY(0); }
+    .play-button svg { width: 15px; height: 15px; fill: currentColor; }
+    .play-button.is-playing { color: var(--text); background: #353a37; }
+    .stop-button, .icon-button {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: transparent;
+      cursor: pointer;
+      transition: background .16s ease, border-color .16s ease;
+    }
+    .stop-button:hover, .icon-button:hover { border-color: #59615b; background: #ffffff08; }
+    .stop-button svg, .icon-button svg { width: 15px; height: 15px; }
+    .controls { display: flex; align-items: center; gap: clamp(20px, 4vw, 54px); }
+    .control { gap: 12px; }
+    .control-label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .bpm-readout { min-width: 70px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .bpm-readout small { margin-left: 3px; color: var(--muted); font-size: 10px; font-weight: 550; }
+    input[type="range"] {
+      width: 118px;
+      height: 4px;
+      appearance: none;
+      border-radius: 4px;
+      outline: none;
+      background: linear-gradient(to right, var(--lime) 0%, var(--lime) var(--range-progress, 50%), #414743 var(--range-progress, 50%), #414743 100%);
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      width: 13px;
+      height: 13px;
+      appearance: none;
+      border: 3px solid var(--lime);
+      border-radius: 50%;
+      background: #1b1e1c;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 9px;
+      height: 9px;
+      border: 3px solid var(--lime);
+      border-radius: 50%;
+      background: #1b1e1c;
+    }
+    .volume-control { gap: 10px; }
+    .volume-control svg { width: 16px; height: 16px; color: var(--muted); }
+    .volume-control input[type="range"] { width: 78px; }
+
+    .sequencer { padding: 23px 26px 26px; }
+    .section-heading { margin-bottom: 26px; gap: 12px; }
+    .section-title { margin: 0; font-size: 12px; font-weight: 720; letter-spacing: .1em; text-transform: uppercase; }
+    .section-subtitle { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .pattern-row { gap: 10px; }
+    select {
+      min-width: 138px;
+      padding: 9px 31px 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: var(--text);
+      background: #222725;
+      cursor: pointer;
+      font-size: 11px;
+      outline: none;
+    }
+    select:focus-visible, button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--lime);
+      outline-offset: 3px;
+    }
+    .icon-button { width: 35px; height: 35px; border-radius: 9px; color: #aeb4ae; }
+    .icon-button svg { width: 14px; height: 14px; }
+    .grid-scroll { overflow-x: auto; padding: 0 0 5px; scrollbar-color: #444c46 transparent; }
+    .step-labels, .track-row {
+      display: grid;
+      grid-template-columns: 152px repeat(16, minmax(27px, 1fr));
+      gap: 7px;
+      min-width: 770px;
+    }
+    .step-labels { margin-bottom: 9px; }
+    .step-label {
+      color: #777e79;
+      font-size: 9px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .step-label:nth-child(4n + 2) { color: #b1b8b2; }
+    .track-row { min-height: 52px; align-items: center; border-top: 1px solid #ffffff08; }
+    .track-name { gap: 10px; }
+    .track-indicator {
+      width: 7px;
+      height: 7px;
+      flex: 0 0 7px;
+      border-radius: 50%;
+      background: var(--track-color);
+      box-shadow: 0 0 11px color-mix(in srgb, var(--track-color), transparent 62%);
+    }
+    .track-label { font-size: 12px; font-weight: 600; }
+    .track-abbr { margin-left: auto; padding-right: 14px; color: #737b75; font-size: 9px; letter-spacing: .08em; }
+    .step {
+      position: relative;
+      height: 25px;
+      border: 1px solid #343a36;
+      border-radius: 6px;
+      background: #242927;
+      cursor: pointer;
+      transition: background .09s ease, border-color .09s ease, transform .09s ease;
+    }
+    .step:nth-child(4n + 2) { border-color: #414944; }
+    .step:hover { border-color: #828b83; transform: translateY(-1px); }
+    .step.active { border-color: var(--track-color); background: color-mix(in srgb, var(--track-color), #171a19 68%); }
+    .step.active::after {
+      position: absolute;
+      inset: 5px 7px;
+      border-radius: 3px;
+      background: var(--track-color);
+      content: "";
+      opacity: .9;
+    }
+    .step.playhead { box-shadow: 0 0 0 2px var(--lime), 0 0 13px #d3f36b40; }
+    .step.playhead:not(.active) { background: #d3f36b18; }
+    .step.is-downbeat { border-left-color: #747d76; }
+    .machine-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+    .hint { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .hint kbd {
+      padding: 2px 5px;
+      border: 1px solid #424943;
+      border-radius: 4px;
+      color: #c4c9c4;
+      font: inherit;
+    }
+    .master { gap: 10px; color: var(--muted); }
+    .master label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+
+    .bottom-note {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 24px;
+      color: #707772;
+      font-size: 10px;
+    }
+    .bottom-note svg { width: 13px; height: 13px; color: var(--lime); }
+
+    @media (max-width: 720px) {
+      .app { width: min(100% - 30px, 560px); padding-top: 24px; }
+      .intro { margin-top: 48px; }
+      .transport { align-items: flex-start; flex-direction: column; padding: 19px; gap: 20px; }
+      .transport-actions { width: 100%; }
+      .controls { width: 100%; justify-content: space-between; gap: 12px; }
+      .sequencer { padding: 21px 17px; }
+      .section-heading { align-items: flex-start; flex-direction: column; }
+      .machine-footer { align-items: flex-start; flex-direction: column; }
+      .master { align-self: flex-end; }
+      .step-labels, .track-row { grid-template-columns: 112px repeat(16, minmax(27px, 1fr)); gap: 5px; }
+      .track-abbr { padding-right: 8px; }
+      input[type="range"] { width: 88px; }
+      .volume-control input[type="range"] { width: 58px; }
+      .control { gap: 8px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand" aria-label="Lowkey Drum Machine">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M4 13h3l2-7 4 13 2-8 2 2h3"/>
+          </svg>
+        </span>
+        <span class="brand-name">LOWKEY</span>
+        <span class="brand-note">beat maker</span>
+      </div>
+      <div class="top-actions">
+        <span class="badge"><span class="status-dot"></span>Audio ready</span>
+        <span class="badge">16 steps</span>
+      </div>
+    </header>
+
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">Your pocket-sized rhythm studio</p>
+      <h1 id="page-title">Make a little <span>noise.</span></h1>
+      <p class="intro-copy">Tap in a beat. Find your groove. Keep it on repeat.</p>
+    </section>
+
+    <section class="machine" aria-label="Drum machine">
+      <div class="transport">
+        <div class="transport-actions">
+          <button class="play-button" id="play-button" type="button" aria-label="Play sequence">
+            <svg id="play-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.7c0-.55.6-.88 1.06-.58l8.03 5.3a.7.7 0 0 1 0 1.16l-8.03 5.3A.7.7 0 0 1 4 13.3z"/></svg>
+            <span id="play-label">Play beat</span>
+          </button>
+          <button class="stop-button" id="stop-button" type="button" aria-label="Stop sequence">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>
+          </button>
+        </div>
+
+        <div class="controls">
+          <div class="control">
+            <div>
+              <label class="control-label" for="tempo">Tempo</label>
+              <div class="bpm-readout"><span id="bpm-value">112</span><small>BPM</small></div>
+            </div>
+            <input id="tempo" type="range" min="60" max="180" value="112" aria-label="Tempo in beats per minute">
+          </div>
+          <div class="control volume-control">
+            <div>
+              <label class="control-label" for="volume">Master</label>
+              <input id="volume" type="range" min="0" max="100" value="72" aria-label="Master volume">
+            </div>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 8v4h3l4 3V5L6 8z"/><path d="M13 7a4 4 0 0 1 0 6M15 4.5a7.5 7.5 0 0 1 0 11"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="sequencer">
+        <div class="section-heading">
+          <div>
+            <h2 class="section-title">Step sequencer</h2>
+            <p class="section-subtitle">Click a step to make it hit.</p>
+          </div>
+          <div class="pattern-row">
+            <label class="control-label" for="pattern-select" style="margin:0">Pattern</label>
+            <select id="pattern-select" aria-label="Choose a preset pattern">
+              <option value="starter">Late night</option>
+              <option value="breakbeat">Breakbeat</option>
+              <option value="minimal">Minimal</option>
+            </select>
+            <button class="icon-button" id="random-button" type="button" aria-label="Randomize pattern" title="Randomize pattern">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 4h2v2M17 4l-4.5 4.5M5 5h1.2c1 0 1.5.5 2 1.2l3.6 6.6c.5.7 1 1.2 2 1.2H17m-2-2 2 2-2 2M5 15h1.2c.9 0 1.4-.5 1.9-1.1M15 6l2-2"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid-scroll">
+          <div class="step-labels" id="step-labels" aria-hidden="true"></div>
+          <div id="tracks"></div>
+        </div>
+
+        <div class="machine-footer">
+          <p class="hint">Tip: build a groove, then hit <kbd>Play beat</kbd> to hear it loop.</p>
+          <div class="master">
+            <button class="icon-button" id="clear-button" type="button" aria-label="Clear all steps" title="Clear all steps">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 6h12M8 6V4h4v2m3 0-.7 10H5.7L5 6m3 3v4m4-4v4"/>
+              </svg>
+            </button>
+            <label for="clear-button">Clear pattern</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bottom-note">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 8h2l1.5-4L9 12l1.5-4H13"/>
+      </svg>
+      All sounds are made right here in your browser.
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const tracks = [
+        { name: "Kick", abbr: "KCK", color: "#d3f36b", type: "kick" },
+        { name: "Snare", abbr: "SNR", color: "#ff916b", type: "snare" },
+        { name: "Closed hat", abbr: "CH", color: "#83b9ee", type: "hat" },
+        { name: "Clap", abbr: "CLP", color: "#ee8fc4", type: "clap" }
+      ];
+      const presets = {
+        starter: [
+          [0, 4, 8, 11, 12], [4, 12], [0, 2, 4, 6, 8, 10, 12, 14], [12]
+        ],
+        breakbeat: [
+          [0, 3, 7, 10, 12], [4, 11], [0, 2, 3, 5, 6, 8, 10, 11, 13, 14], [4, 12]
+        ],
+        minimal: [
+          [0, 8], [4, 12], [2, 6, 10, 14], []
+        ]
+      };
+
+      const stepLabels = document.querySelector("#step-labels");
+      const tracksRoot = document.querySelector("#tracks");
+      const playButton = document.querySelector("#play-button");
+      const playIcon = document.querySelector("#play-icon");
+      const playLabel = document.querySelector("#play-label");
+      const tempoInput = document.querySelector("#tempo");
+      const volumeInput = document.querySelector("#volume");
+      const bpmValue = document.querySelector("#bpm-value");
+      const patternSelect = document.querySelector("#pattern-select");
+      let pattern = presets.starter.map((steps) => [...steps]);
+      let audioContext;
+      let masterGain;
+      let schedulerId;
+      let nextStepTime = 0;
+      let currentStep = 0;
+      let isPlaying = false;
+      const lookahead = 25;
+      const scheduleAhead = 0.1;
+
+      for (let step = 0; step < 16; step += 1) {
+        const label = document.createElement("span");
+        label.className = "step-label";
+        label.textContent = step % 4 === 0 ? String(step / 4 + 1).padStart(2, "0") : "·";
+        stepLabels.append(label);
+      }
+
+      tracks.forEach((track, trackIndex) => {
+        const row = document.createElement("div");
+        row.className = "track-row";
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", `${track.name} steps`);
+        row.style.setProperty("--track-color", track.color);
+
+        const name = document.createElement("div");
+        name.className = "track-name";
+        name.innerHTML = `<span class="track-indicator" aria-hidden="true"></span><span class="track-label">${track.name}</span><span class="track-abbr">${track.abbr}</span>`;
+        row.append(name);
+
+        for (let step = 0; step < 16; step += 1) {
+          const button = document.createElement("button");
+          button.className = `step${step % 4 === 0 ? " is-downbeat" : ""}`;
+          button.type = "button";
+          button.dataset.track = String(trackIndex);
+          button.dataset.step = String(step);
+          button.setAttribute("aria-label", `${track.name}, step ${step + 1}`);
+          button.setAttribute("aria-pressed", "false");
+          button.addEventListener("click", () => {
+            const stepSet = new Set(pattern[trackIndex]);
+            if (stepSet.has(step)) stepSet.delete(step);
+            else stepSet.add(step);
+            pattern[trackIndex] = [...stepSet].sort((a, b) => a - b);
+            patternSelect.value = "";
+            updateGrid();
+          });
+          row.append(button);
+        }
+        tracksRoot.append(row);
+      });
+
+      function updateGrid() {
+        tracksRoot.querySelectorAll(".step").forEach((button) => {
+          const trackIndex = Number(button.dataset.track);
+          const step = Number(button.dataset.step);
+          const active = pattern[trackIndex].includes(step);
+          button.classList.toggle("active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+      }
+
+      function updateRange(input) {
+        const percent = ((Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min))) * 100;
+        input.style.setProperty("--range-progress", `${percent}%`);
+      }
+
+      function ensureAudio() {
+        if (!audioContext) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) throw new Error("Web Audio is not supported by this browser.");
+          audioContext = new AudioContextClass();
+          masterGain = audioContext.createGain();
+          masterGain.gain.value = Number(volumeInput.value) / 100;
+          masterGain.connect(audioContext.destination);
+        }
+        if (audioContext.state === "suspended") audioContext.resume();
+      }
+
+      function noiseBuffer(duration) {
+        const frameCount = Math.max(1, Math.floor(audioContext.sampleRate * duration));
+        const buffer = audioContext.createBuffer(1, frameCount, audioContext.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < frameCount; i += 1) data[i] = Math.random() * 2 - 1;
+        return buffer;
+      }
+
+      function soundKick(time) {
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(150, time);
+        oscillator.frequency.exponentialRampToValueAtTime(45, time + 0.13);
+        gain.gain.setValueAtTime(0.9, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.34);
+        oscillator.connect(gain).connect(masterGain);
+        oscillator.start(time);
+        oscillator.stop(time + 0.35);
+      }
+
+      function soundSnare(time) {
+        const noise = audioContext.createBufferSource();
+        const filter = audioContext.createBiquadFilter();
+        const noiseGain = audioContext.createGain();
+        noise.buffer = noiseBuffer(0.22);
+        filter.type = "highpass";
+        filter.frequency.value = 1400;
+        noiseGain.gain.setValueAtTime(0.55, time);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.2);
+        noise.connect(filter).connect(noiseGain).connect(masterGain);
+        noise.start(time);
+
+        const tone = audioContext.createOscillator();
+        const toneGain = audioContext.createGain();
+        tone.type = "triangle";
+        tone.frequency.value = 180;
+        toneGain.gain.setValueAtTime(0.3, time);
+        toneGain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+        tone.connect(toneGain).connect(masterGain);
+        tone.start(time);
+        tone.stop(time + 0.11);
+      }
+
+      function soundHat(time) {
+        const source = audioContext.createBufferSource();
+        const filter = audioContext.createBiquadFilter();
+        const gain = audioContext.createGain();
+        source.buffer = noiseBuffer(0.08);
+        filter.type = "highpass";
+        filter.frequency.value = 7000;
+        gain.gain.setValueAtTime(0.32, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.055);
+        source.connect(filter).connect(gain).connect(masterGain);
+        source.start(time);
+      }
+
+      function soundClap(time) {
+        const source = audioContext.createBufferSource();
+        const filter = audioContext.createBiquadFilter();
+        const gain = audioContext.createGain();
+        source.buffer = noiseBuffer(0.3);
+        filter.type = "bandpass";
+        filter.frequency.value = 1700;
+        filter.Q.value = 0.8;
+        gain.gain.setValueAtTime(0.55, time);
+        [0.012, 0.025, 0.04].forEach((offset, index) => {
+          gain.gain.setValueAtTime(index === 2 ? 0.42 : 0.7, time + offset);
+        });
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
+        source.connect(filter).connect(gain).connect(masterGain);
+        source.start(time);
+        source.stop(time + 0.3);
+      }
+
+      const soundFns = [soundKick, soundSnare, soundHat, soundClap];
+
+      function scheduleStep(step, time) {
+        pattern.forEach((steps, trackIndex) => {
+          if (steps.includes(step)) soundFns[trackIndex](time);
+        });
+        window.setTimeout(() => {
+          if (!isPlaying) return;
+          tracksRoot.querySelectorAll(".step.playhead").forEach((button) => button.classList.remove("playhead"));
+          tracksRoot.querySelectorAll(`.step[data-step="${step}"]`).forEach((button) => button.classList.add("playhead"));
+        }, Math.max(0, (time - audioContext.currentTime) * 1000));
+      }
+
+      function scheduler() {
+        while (nextStepTime < audioContext.currentTime + scheduleAhead) {
+          scheduleStep(currentStep, nextStepTime);
+          nextStepTime += 60 / Number(tempoInput.value) / 4;
+          currentStep = (currentStep + 1) % 16;
+        }
+      }
+
+      function setPlaying(playing) {
+        isPlaying = playing;
+        playButton.classList.toggle("is-playing", playing);
+        playButton.setAttribute("aria-label", playing ? "Pause sequence" : "Play sequence");
+        playLabel.textContent = playing ? "Pause beat" : "Play beat";
+        playIcon.innerHTML = playing
+          ? '<path d="M4 3.5h2.5v9H4zm5.5 0H12v9H9.5z"/>'
+          : '<path d="M4 2.7c0-.55.6-.88 1.06-.58l8.03 5.3a.7.7 0 0 1 0 1.16l-8.03 5.3A.7.7 0 0 1 4 13.3z"/>';
+      }
+
+      function startPlayback() {
+        ensureAudio();
+        if (isPlaying) {
+          window.clearInterval(schedulerId);
+          setPlaying(false);
+          return;
+        }
+        currentStep = 0;
+        nextStepTime = audioContext.currentTime + 0.05;
+        setPlaying(true);
+        scheduler();
+        schedulerId = window.setInterval(scheduler, lookahead);
+      }
+
+      function stopPlayback() {
+        if (schedulerId) window.clearInterval(schedulerId);
+        schedulerId = undefined;
+        currentStep = 0;
+        setPlaying(false);
+        tracksRoot.querySelectorAll(".step.playhead").forEach((button) => button.classList.remove("playhead"));
+      }
+
+      playButton.addEventListener("click", () => {
+        try {
+          startPlayback();
+        } catch (error) {
+          console.error(error);
+          playLabel.textContent = "Audio unavailable";
+        }
+      });
+      document.querySelector("#stop-button").addEventListener("click", stopPlayback);
+      tempoInput.addEventListener("input", () => {
+        bpmValue.textContent = tempoInput.value;
+        updateRange(tempoInput);
+      });
+      volumeInput.addEventListener("input", () => {
+        updateRange(volumeInput);
+        if (masterGain && audioContext) masterGain.gain.setTargetAtTime(Number(volumeInput.value) / 100, audioContext.currentTime, 0.015);
+      });
+      patternSelect.addEventListener("change", () => {
+        if (!presets[patternSelect.value]) return;
+        pattern = presets[patternSelect.value].map((steps) => [...steps]);
+        updateGrid();
+      });
+      document.querySelector("#random-button").addEventListener("click", () => {
+        pattern = tracks.map((track, trackIndex) => {
+          const density = trackIndex === 2 ? 0.56 : trackIndex === 0 ? 0.23 : 0.16;
+          return Array.from({ length: 16 }, (_, step) => step).filter((step) => Math.random() < density);
+        });
+        patternSelect.value = "";
+        updateGrid();
+      });
+      document.querySelector("#clear-button").addEventListener("click", () => {
+        pattern = tracks.map(() => []);
+        patternSelect.value = "";
+        updateGrid();
+      });
+
+      updateGrid();
+      updateRange(tempoInput);
+      updateRange(volumeInput);
+    })();
+  </script>
+</body>
+</html>
